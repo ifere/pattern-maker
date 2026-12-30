@@ -1,0 +1,17 @@
+const assert = require('assert'), fs = require('fs'), os = require('os'), path = require('path'), crypto = require('crypto'), { spawn } = require('child_process'), U = require('../update.js'), C = require('../claude.js');
+(async () => {
+  assert(U.newer('1.0.10', '1.0.9') && !U.newer('1.0.9', '1.0.9') && U.newer('v2.0.0', '1.9.9') && !U.newer('1.0.2', '1.0.10'));
+  const zip = Buffer.from('pretend app'), sum = crypto.createHash('sha256').update(zip).digest('hex'), R = 'https://github.com/a/b/releases/download/v1.0.5/', rel = u => ({ tag_name: 'v1.0.5', body: 'New', assets: ['Pattern-Maker-1.0.5.zip', 'SHA256SUMS.txt'].map(name => ({ name, size: 11, browser_download_url: (u || R) + name })) });
+  const net = (j, s) => async u => /api\.github/.test(u) ? new Response(JSON.stringify(j)) : /SUMS/.test(u) ? new Response((s || sum) + '  Pattern-Maker-1.0.5.zip\n') : new Response(zip);
+  const u = await U.check('a/b', '1.0.4', net(rel())); assert.equal(u.state, 'ready'); assert.equal((await U.check('a/b', '1.0.5', net(rel()))).state, 'latest'); assert.equal((await U.check('', '1.0.4')).state, 'off'); assert.equal((await U.check('a/b', '1.0.4', net(rel('https://evil.example/')))).state, 'latest'); assert.equal((await U.check('a/b', '1.0.4', async () => new Response('', { status: 404 }))).state, 'none');
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'pm-')), f = await U.download(u, d, () => {}, net(rel())); assert(fs.readFileSync(f).equals(zip)); await assert.rejects(U.download(u, d, () => {}, net(rel(), '0'.repeat(64))), /damaged/); assert(!fs.existsSync(f));
+  assert.equal(U.bundle('/Applications/Pattern Maker.app/Contents/MacOS/Pattern Maker'), '/Applications/Pattern Maker.app');
+  // the swap waits for the old app to close, replaces it, and puts it back when the new one is missing
+  const cur = path.join(d, 'Pattern Maker.app'), next = path.join(d, 'new.app'), old = path.join(d, 'old.app'), mk = (p, v) => { fs.mkdirSync(p); fs.writeFileSync(path.join(p, 'v'), v); }, v = () => fs.readFileSync(path.join(cur, 'v'), 'utf8'), wait = ms => new Promise(r => setTimeout(r, ms)); mk(cur, 'one'); mk(next, 'two');
+  const p = spawn('sleep', ['1']); U.swap(p.pid, next, cur, old, '/bin/echo'); await wait(400); assert.equal(v(), 'one'); await wait(1500); assert.equal(v(), 'two'); assert(!fs.existsSync(old)); U.swap(999999, path.join(d, 'gone.app'), cur, old, '/bin/echo'); await wait(800); assert.equal(v(), 'two'); fs.rmSync(d, { recursive: true });
+  // Claude
+  const ans = (o, s = 200) => async (url, q) => { ans.q = JSON.parse(q.body); return new Response(JSON.stringify(o), { status: s }); }; const text = t => ({ content: [{ type: 'thinking', thinking: 'x' }, { type: 'text', text: t }] });
+  assert.deepEqual(await C.ask({ key: 'k', prompt: 'p', images: [new Uint8Array([255, 216])] }, ans(text('Here: ```json\n{"a":"}\\"","b":{"c":1}}\n``` done'))), { a: '}"', b: { c: 1 } }); assert.equal(ans.q.model, 'claude-sonnet-5-6'); assert.equal(ans.q.messages[0].content[0].source.data, '/9g=');
+  for (const [s, m, c] of [[401, 'bad', 'bad_key'], [400, 'Your credit balance is too low', 'no_credit'], [429, 'x', 'rate_limited'], [529, 'x', 'busy']]) await assert.rejects(C.ask({ key: 'k', prompt: 'p' }, ans({ error: { message: m } }, s)), e => e.code === c); await assert.rejects(C.ask({ prompt: 'p' }), e => e.code === 'no_key');
+  console.log('updates and Claude: ok');
+})().catch(e => { console.error(e); process.exit(1); });
