@@ -14,3 +14,8 @@ let cn = 0; const cb = [];
 for (const who of ['w', 'm', 'k']) for (const z in Engine.TABLE[who]) { const a = Engine.TABLE[who][z], spec = { kind: 'bottom', bottom: 'trousers', top: { ...TOP, fit: 'close' }, skirt: { ...SK, type: 'aline', length: 60 }, trousers: { fit: 'relaxed', leg: 'tapered', knee: a[2] * .46, hem: a[2] * .35, length: who === 'k' ? a[3] * .6 : 101, waist: 'elastic', close: 'side', cuff: true, drawstring: true, pockets: true } };
   const b = Engine.finish(Engine.build({ who, bust: a[0], waist: a[1], hip: a[2], height: a[3] || 166 }, spec), 2.54); cn++; b.checks.filter(c => !c.info && !c.ok).forEach(c => cb.push(z + ' ' + c.label)); if (!b.pieces.some(p => p.id === 'ankcuff')) cb.push(z + ' no cuff'); if (/NaN|undefined/.test(Guide.drawing({ spec, sa: 2.54, fabric: { id: 'fleece', hex: '#8d9095', print: 'plain' } }, b, { id: 's' }))) cb.push(z + ' drawing'); }
 console.log(cn + ' sweatpants drafted, ' + cb.length + ' problems'); if (cb.length) { console.log(cb.slice(0, 20).join('\n')); process.exit(1); }
+/* fabric warnings */
+const sweatSpec = { kind: 'bottom', bottom: 'trousers', top: { ...TOP, fit: 'close' }, skirt: { ...SK, type: 'aline' }, trousers: { fit: 'relaxed', leg: 'tapered', waist: 'elastic', cuff: true } };
+const lv = (sp, f) => Guide.suits(sp, f).level;
+if (lv(sweatSpec, 'fleece') !== 'good' || lv(sweatSpec, 'chiffon') !== 'bad' || lv(sweatSpec, 'denim') !== 'bad' || lv({ ...sweatSpec, trousers: { fit: 'skin', leg: 'skinny', waist: 'band' } }, 'poplin') !== 'bad') { console.log('fabric warnings wrong'); process.exit(1); }
+console.log('fabric warnings: ok');

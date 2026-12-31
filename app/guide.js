@@ -39,6 +39,29 @@ function advise(sp) {
     if (strapless) f.d < .5 ? R(1.5, 'Firm, which helps a strapless top stay up. Add interfacing.') : v -= 1.5; return { f, v, why, bad: tight && f.s < 15 ? 'Not stretchy enough for a skin-tight fit' : trOn(sp) && f.t === 'sheer' ? 'Too sheer for trousers' : '' }; }).sort((a, b) => b.v - a.v);
 }
 const m2 = sp => sp._hip || 100;
+/* What a fabric is like, and whether it will give the fit and shape of this design. */
+function about(id) { const f = FABRICS.find(x => x.id === id); return {
+  move: f.d >= .85 ? 'Very fluid. It ripples and swings, and clings where it touches.' : f.d >= .6 ? 'Soft. It flows and falls in gentle folds.' : f.d >= .4 ? 'In between. It follows your shape without clinging much.' : f.d >= .2 ? 'Firm. It holds its shape and stands a little away from the body.' : 'Stiff. It keeps a crisp shape and barely moves.',
+  stretch: f.s >= 20 ? 'Stretchy (about ' + f.s + '%). Comfortable close to the body.' : f.s >= 5 ? 'A little stretch (about ' + f.s + '%).' : 'No real stretch. The room in the pattern is all the room you get.',
+  feel: ['', 'Light', 'Medium weight', 'Heavy'][f.w] + (f.t === 'sheer' ? ', see-through: needs lining.' : f.sh >= .7 ? ', shiny.' : '.') }; }
+function suits(sp, id) {
+  const f = FABRICS.find(x => x.id === id), bad = [], care = [], top = hasTop(sp), tr = trOn(sp), sk = skirtOn(sp), t = sp.top, k = sp.skirt, r = sp.trousers;
+  const tight = top && t.fit === 'skin' || tr && r.fit === 'skin' || sk && sp.kind !== 'dress' && k.fit === 'skin', full = sk && ['circle', 'half', 'gathered', 'tiered'].includes(k.type), wide = tr && ['wide', 'palazzo'].includes(r.leg), sweat = tr && !!r.cuff;
+  const structured = top && (t.support === 'strapless' || t.panels && t.panels !== 'none' || t.collar === 'shirt' || t.collar === 'stand') || sk && k.type === 'pencil' || tr && !wide && !sweat && r.waist === 'band';
+  if (tight && f.s < 20) bad.push('It does not stretch enough for a skin-tight fit. You may not be able to get it on, sit or bend.');
+  if (tr && f.t === 'sheer') bad.push('It is see-through and weak for trousers.');
+  if (sweat && f.s < 15) bad.push('Sweatpants need stretch. This will feel stiff and will not look like joggers.');
+  else if (sweat && f.w < 2) care.push('It is thin for sweatpants, so it will cling and lose its shape.');
+  if (!sweat && tr && f.w === 1 && !(wide && f.d > .8)) care.push('It is thin for trousers, so it may cling, crease and show underwear.');
+  if (wide && f.d < .4) care.push('The wide leg will stick out stiffly instead of flowing.');
+  if (full && f.d < .5) care.push(f.w >= 3 ? 'It is too heavy and stiff for this much fabric. It will look bulky.' : 'The skirt will stand out stiffly instead of flowing.');
+  if (puffOf(sp) && f.d >= .7) care.push('The sleeves will droop instead of puffing out.');
+  if (structured && (f.d >= .8 || f.s >= 30)) care.push('It is too soft or stretchy to hold the shape of this design. It will sag or grow.');
+  else if (!tight && !sweat && f.s >= 30) care.push('The pattern allows room for fabric that stretches less, so in this it may come up looser and clingier than drawn.');
+  if (top && !tight && f.w === 3) care.push('It is heavy for a top and will feel bulky at the seams.');
+  return { level: bad.length ? 'bad' : care.length ? 'care' : 'good', notes: [...bad, ...care] };
+}
+const puffOf = sp => hasTop(sp) && sp.top.support === 'shoulders' && ['puff', 'bishop'].includes(sp.top.sleeve);
 /* Fabric length on 140 cm cloth folded to 70, from an actual layout of the pieces. */
 function yardage(b, width = 140) { const half = width / 2, items = []; let single = false; b.pieces.filter(p => p.id !== 'ankcuff').forEach(p => { const n = p.fold ? p.cut : p.cut / 2, big = p.w > half; if (big) single = true; for (let i = 0; i < Math.max(1, Math.round(n)); i++) items.push(p); }); if (single) { const all = []; b.pieces.filter(p => p.id !== 'ankcuff').forEach(p => { for (let i = 0; i < p.cut; i++) all.push(p.fold ? { ...p, w: p.w * 2 } : p.w > width ? { ...p, w: width, h: p.h * 2 } : p); }); return Math.ceil(root.Print.place(all, width, 1).H * 1.08 / 10) / 10; } return Math.ceil(root.Print.place(items, half, 1).H * 1.08 / 10) / 10; }
 
@@ -72,5 +95,5 @@ function defs(fab, hex, print, id = '') {
   if (t === 'ankara') return P(11, 11, `<g fill="none" stroke-width=".5"><circle cx="5.5" cy="5.5" r="4.4" stroke="#1b1a3a"/><circle cx="5.5" cy="5.5" r="3.2" stroke="#fbf3df"/></g><circle cx="5.5" cy="5.5" r="1.9" fill="#1b1a3a"/><circle cx="5.5" cy="5.5" r=".8" fill="#fbf3df"/><path d="M0 0l1.8 1.8M11 0L9.2 1.8M0 11l1.8-1.8M11 11L9.2 9.2" stroke="#1b1a3a" stroke-width=".8"/>`);
   return P(4, 4, '');
 }
-root.Guide = { C, FABRICS, weight, advise, yardage, guide, defs, hasTop, hasBot, skirtOn, trOn };
+root.Guide = { about, suits, C, FABRICS, weight, advise, yardage, guide, defs, hasTop, hasBot, skirtOn, trOn };
 })(typeof window !== 'undefined' ? window : globalThis);
