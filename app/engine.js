@@ -337,7 +337,7 @@ function waistband(out, s, m, info) {
 /* ---------- trousers ---------- */
 const LEGS = { skinny: [.385, .27], slim: [.43, .345], tapered: [.46, .35], straight: [.48, .45], bootcut: [.44, .51], flare: [.43, .66], wide: [.62, .65], palazzo: [.8, .95] };
 function trousers(m, s, target) {
-  const F = FITS[s.fit], H = m.hip, eh = F.h, el = !target && s.waist === 'elastic', cd = m.rise + (target ? 1.5 : 0) + (s.fit === 'skin' ? -.8 : s.fit === 'relaxed' ? 1 : s.fit === 'oversized' ? 2.5 : 0), yHip = Math.min(m.waistHip, cd - 4), yK = m.knee, yL = Math.max(cd + 6, s.length), n = target ? 0 : s.drop || 0;
+  const F = FITS[s.fit], H = m.hip, eh = F.h, el = !target && s.waist === 'elastic', cd = m.rise + (target ? 1.5 : 0) + (s.fit === 'skin' ? -.8 : s.fit === 'relaxed' ? 1 : s.fit === 'oversized' ? 2.5 : 0), yHip = Math.min(m.waistHip, cd - 4), yK = m.knee, yL0 = Math.max(cd + 6, s.length), cuffed = !!s.cuff && !target && yL0 > m.knee + 12, yL = yL0 - (cuffed ? 6 : 0), n = target ? 0 : s.drop || 0;
   const Ex = -(H / 12 + 1.5 + (eh - 6) / 12), fork = H / 16 + .5, Fh = H / 4 + (eh - 2) / 4, Bh = H / 4 + (eh + 2) / 4;
   const kneeC = s.knee, hemC = s.hem, atHem = y => y >= yK ? kneeC + (hemC - kneeC) * clamp((y - yK) / Math.max(1, m.floor - 3 - yK), 0, 1.05) : null;
   const wq = target || [m.waist / 4 + .75, m.waist / 4 + .25], out = [], info = { yHip, cd };
@@ -367,12 +367,13 @@ function trousers(m, s, target) {
   [[crF, sdF, inF, wF, dartsF, 'tfront', 'Trouser front', 'cf'], [crB, sdB, inB, wB, dartsB, 'tback', 'Trouser back', 'cb']].forEach(([cr, sd, ins, wp, d, id, nm], i) => {
     const q = lowerWaist(wp, n, cr, sd, d), D = dartEdge('waist', q.w, q.d, 'seam', true), hem = [ins[ins.length - 1], q.r[q.r.length - 1]], W = rev(D.edges).map(e => ({ ...e, pts: rev(e.pts) }));
     const p = { id, name: nm, darts: D.darts, inner: [], notches: [{ p: i ? hipB : hipF, t: V(0, 1) }], cut: 2, fold: false, grain: [V(0, cd + 6), V(0, Math.min(yL - 4, cd + 46))], label: V(i ? -1 : -1, cd - 5), crease: true,
-      edges: [E('crotch', q.l), E('inseam', ins), E('hem', hem, 'hem'), E('side', rev(q.r)), ...W] };
+      edges: [E('crotch', q.l), E('inseam', ins), E('hem', hem, cuffed ? 'seam' : 'hem'), E('side', rev(q.r)), ...W] };
     if (!short) { const f = pl => pl.find(v => v[1] >= yK - .01); p.notches.push({ p: f(ins), t: V(0, 1) }, { p: f(q.r), t: V(0, 1) }); }
     p.notches.push({ ...notch(rev(q.l), 8), dbl: !!i }); out.push(p);
   });
   info.hipG = 2 * (Fh + Bh + (() => { const x = Vp[0] + (Tm[0] - Vp[0]) * (yHip - Vp[1]) / (Tm[1] - Vp[1]); return yHip < Tm[1] ? Qx - x : interpX(rev(crB), Qx)[0] - Qx; })()); const yT = Math.max(cd, FB[1]) + 1, xs = (pl, y) => { for (let i = 1; i < pl.length; i++) if ((pl[i - 1][1] - y) * (pl[i][1] - y) <= 0 && pl[i][1] !== pl[i - 1][1]) return lerp(pl[i - 1], pl[i], (y - pl[i - 1][1]) / (pl[i][1] - pl[i - 1][1]))[0]; return NaN; };
   info.hipG = 2 * ((xs(sdF, yHip) - Ex) + (xs(sdB, yHip) - xs(crB, yHip))); info.thigh = (xs(sdF, yT) - xs(inF, yT)) + (xs(sdB, yT) - xs(inB, yT)); info.hem = hemW; info.short = short;
+  if (cuffed) out.push(rect('ankcuff', 'Ankle cuff', Math.round(m.hip * .23 * 10) / 10, 12, 2, 'Cut from stretchy ribbing. Fold lengthwise. Gather the leg end into it.'));
   if (s.pockets) out.push(pocket());
   if (s.close === 'fly' && !target && !el) { /* facing copied from the front crotch edge */
     const e = out[0].edges.find(x => x.name === 'crotch').pts, d = Math.min(17, len(out[0].edges.find(x => x.name === 'crotch').pts) * .52), k = d / 17, a = []; let l = 0; for (let i = 0; i < e.length; i++) { if (i) l += dist(e[i - 1], e[i]); if (l > d) { a.push(along(e, d).p); break; } a.push(e[i]); }
