@@ -19,7 +19,7 @@ const area = p => { let a = 0; for (let i = 0; i < p.length; i++) { const q = p[
 const bisect = (f, a, b, n = 40) => { let fa = f(a); for (let i = 0; i < n; i++) { const m = (a + b) / 2, fm = f(m); if ((fm > 0) === (fa > 0)) { a = m; fa = fm; } else b = m; } return (a + b) / 2; };
 
 /* ---------- sizes and measurements ---------- */
-const SIZES = { 6: [78, 61, 86], 8: [82, 65, 90], 10: [87, 70, 95], 12: [92, 75, 100], 14: [97, 81, 105], 16: [102, 86, 110], 18: [108, 92, 116], 20: [114, 98, 122], 22: [120, 104, 128], 24: [126, 110, 134] };
+const SIZES = { 4: [74, 57.5, 82], 6: [78, 61, 86], 8: [82, 65, 90], 10: [87, 70, 95], 12: [92, 75, 100], 14: [97, 81, 105], 16: [102, 86, 110], 18: [108, 92, 116], 20: [114, 98, 122], 22: [120, 104, 128], 24: [126, 110, 134], 26: [132, 116, 140], 28: [138, 122, 146], 30: [144, 128, 152] };
 const r1 = v => Math.round(v * 10) / 10;
 /* The secondary measurements, estimated from bust, hip and height when they are not given. */
 function estimate(bust, waist, hip, height) {
