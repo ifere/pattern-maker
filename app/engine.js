@@ -71,7 +71,7 @@ function dartEdge(name, pts, darts, kind, capped) {
 /* ---------- bodice and sleeve ---------- */
 function bodice(m, s, joined) {
   const F = FITS[s.fit], body = s.support || 'shoulders', bare = body !== 'shoulders', sleeve = !bare && s.sleeve !== 'none';
-  const e = bare ? Math.min(F.e, 3) : F.e, adj = (e - 10) / 2, dartless = s.dart === 'none' || s.fit === 'skin' && s.dart !== 'side';
+  const e = bare ? Math.min(F.e, s.support === 'strapless' ? .5 : 2.5) : F.e, adj = (e - 10) / 2, dartless = s.dart === 'none' || s.fit === 'skin' && s.dart !== 'side';
   const ds = dartless ? 0 : Math.max(3, 7 + .6 * (m.bust - 88) / 4 + CUPS[m.cup]);
   const lift = dartless ? 0 : Math.max(0, (m.bust - 92) / 8) + Math.max(-.6, CUPS[m.cup] * .45);
   const Wd = m.bust / 2 + 5 + adj, yB = 1.5 + m.armscye + .5 + Math.max(0, e - 10) * .16, yW = 1.5 + m.nape;
@@ -90,7 +90,7 @@ function bodice(m, s, joined) {
   const ahB = () => { const P = V(xL, (Hy + yB) / 2 + 1), U = V(xZ, yU), k = .6, h = P[1] - I[1]; return join(bez(I, add(I, mul(perp(ub), h * .4)), V(P[0], P[1] - h * .35), P), bez(P, V(P[0], P[1] + (yU - P[1]) * k), V(U[0] - (U[0] - P[0]) * k, yU), U)); };
   const ahF = () => { const P = V(xT, yB - m.armscye / 3), U = V(xZ, yU), k = .68, h = P[1] - X[1]; return join(bez(X, add(X, mul(perp(uf0), h * .4)), V(P[0], P[1] - h * .35), P), bez(P, V(P[0], P[1] + (yU - P[1]) * k), V(U[0] + (P[0] - U[0]) * k, yU), U)); };
   /* shaping at the waist and hip */
-  const shape = s.shape, wantW = (m.waist + (shape === 'fitted' ? Math.min(F.w, 6) : F.w)) / 2, full = Wd - wantW;
+  const shape = s.shape, wantW = (m.waist + (shape === 'fitted' ? Math.min(F.w, s.support === 'strapless' ? .5 : bare ? 2 : 6) : F.w)) / 2, full = Wd - wantW;
   const t = joined || shape === 'fitted' ? full : shape === 'semi' ? Math.max(0, full * .5) : Math.min(0, full);
   let fd = 0, bd = 0, si = t / 2;
   if (t > 0 && !dartless) { fd = clamp(t * .33, 0, 4.6); bd = clamp(t * .27, 0, 4.2); if (fd < .8) fd = 0; if (bd < .8) bd = 0; si = (t - fd - bd) / 2; }
@@ -393,7 +393,7 @@ function build(meas, sp0) {
   const jump = sp.kind === 'jumpsuit', dress = sp.kind === 'dress', joined = dress || jump, hasTop = sp.kind !== 'bottom', hasBot = sp.kind !== 'top', skirtOn = dress || !jump && hasBot && sp.bottom === 'skirt', trOn = hasBot && !skirtOn; let target = null;
   if (hasTop) {
     T = bodice(m, t, joined); T.pieces.forEach(p => pieces.push(Object.assign(p, { part: 'top' }))); const st = t.fit === 'skin' ? -5 : 0;
-    girth(m.who === 'w' ? 'Bust' : 'Chest', T.info.Wd * 2, m.bust, t.fit === 'skin' ? -5 : 2);
+    girth(m.who === 'w' ? 'Bust' : 'Chest', T.info.Wd * 2, m.bust, t.fit === 'skin' ? -5 : t.support === 'strapless' ? .2 : 2);
     ck('Side seams, front to back', S2(FR, 'side'), S2(BK, 'side'), 0, .15, 'should be equal');
     if (T.info.panel) ck('Front panel seams', T.info.panel[1], T.info.panel[0], 0, .8, 'side panel is eased over the bust');
     if (t.support === 'shoulders') ck('Shoulder, back to front', S2(BK, 'shoulder'), S2(FR, 'shoulder'), .5, .15, 'back is eased in by 0.5 cm');
@@ -404,7 +404,7 @@ function build(meas, sp0) {
     if (joined) target = [S2(FR, 'waist') - T.info.over + (find('band') ? 1.5 : 0), S2(BK, 'waist')];
   }
   const joinCk = (ids, what) => { ck(what + ' waist to bodice waist', 2 * (sumE(find(ids[0]), 'waist') + sumE(find(ids[1]), 'waist')), 2 * (target[0] + target[1]), 0, 2.1, 'ease in any small difference'); };
-  if (joined) girth('Waist', 2 * (target[0] + target[1]), m.waist, t.fit === 'skin' ? -5 : 1);
+  if (joined) girth('Waist', 2 * (target[0] + target[1]), m.waist, t.fit === 'skin' ? -5 : t.support === 'strapless' ? .2 : 1);
   if (skirtOn) {
     const ss = dress ? { ...sp.skirt, close: t.close === 'cb' ? 'cb' : 'none', drop: 0, waist: 'band' } : sp.skirt;
     S = skirt(m, { ...ss, fit: ss.fit || 'close' }, target); S.pieces.forEach(p => pieces.push(Object.assign(p, { part: 'bottom' })));
