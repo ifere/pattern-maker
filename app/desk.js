@@ -15,7 +15,7 @@ if (window.desk) {
       <fieldset><legend>Quality</legend><div class="ch"><button type="button" data-model="sonnet">Standard</button><button type="button" data-model="opus">Best, about twice the price</button></div></fieldset></section>
       <section><h3>Updates</h3><p id="set-ver"></p><div class="row"><button type="button" class="b s" id="set-check">Check for updates</button><button type="button" class="b s" id="set-dir">Show my files</button></div></section>
       <button class="b" value="close">Close</button></form></dialog>`); document.body.append(box);
-    const bar = el('<div id="upd" role="status" hidden><span></span><button class="b p s">Install update</button><button class="b s" data-later>Later</button></div>'); document.body.append(bar);
+    const bar = el('<div id="upd" role="status" hidden><span></span><button class="b p s">Quit and relaunch</button><button class="b s" data-later>Later</button></div>'); document.body.append(bar);
     const gear = el('<button class="b s" id="gear" type="button">Settings</button>'); document.querySelector('#get').before(gear);
     const show = async () => { const s = await un(D.settings()); q('#set-now').textContent = s.hasKey ? `A key ending in ${s.end} is saved.` : 'No key saved yet.'; q('#set-del').hidden = !s.hasKey; q('#set-ver').textContent = 'You have version ' + s.version + '.' + (s.updates ? '' : ' This copy is not connected to updates.'); box.querySelectorAll('[data-model]').forEach(b => b.setAttribute('aria-pressed', b.dataset.model === s.model)); return s; };
     const start = async () => { await show(); if (!box.open) box.showModal(); }; gear.onclick = start; window.deskSettings = start;
@@ -24,6 +24,6 @@ if (window.desk) {
     const look = async () => { q('#set-ver').textContent = 'Checking\u2026'; try { const r = await un(D.check()); q('#set-ver').textContent = r.state === 'ready' ? `Version ${r.version} is ready to install.` : r.state === 'off' ? 'This copy is not connected to updates.' : 'You have the newest version.'; if (r.state === 'ready') box.close(); } catch (e) { q('#set-ver').textContent = 'Updates could not be checked. Check your internet connection.'; } }; q('#set-check').onclick = look;
     const [txt, go, later] = bar.children; later.onclick = () => bar.hidden = true;
     go.onclick = async () => { go.disabled = true; later.hidden = true; txt.textContent = 'Downloading the update\u2026'; try { await un(D.install()); } catch (e) { txt.textContent = 'The update was not installed. ' + e.message + '.'; go.disabled = false; later.hidden = false; } };
-    D.on(x => { if (x.type === 'settings') start().then(() => x.check && look()); if (x.type === 'update' && !go.disabled) { txt.textContent = `Pattern Maker ${x.version} is ready.`; bar.hidden = false; } if (x.type === 'progress') txt.textContent = x.p >= 1 ? 'Installing. The app will close and open again\u2026' : `Downloading the update, ${Math.round(x.p * 100)}%`; });
+    D.on(x => { if (x.type === 'settings') start().then(() => x.check && look()); if (x.type === 'update' && !go.disabled) { txt.textContent = `Update available: Pattern Maker ${x.version}.`; bar.hidden = false; } if (x.type === 'progress') txt.textContent = x.p >= 1 ? 'Installing. The app will close and open again\u2026' : `Downloading the update, ${Math.round(x.p * 100)}%`; });
   });
 }
