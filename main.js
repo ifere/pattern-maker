@@ -4,13 +4,13 @@ const APP_ID = 'app.patternmaker.desktop', HOST = 'app://pattern', WEB = path.jo
 app.commandLine.appendSwitch('use-mock-keychain'); // nothing here is kept in the Keychain, so don't ask for its password
 if (SMOKE) app.setPath('userData', SMOKE);
 protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }]);
-const dir = n => path.join(app.getPath('userData'), n), okId = s => typeof s === 'string' && /^[\w-]{1,64}$/.test(s), SETS = { patterns: 'patterns', ideas: 'ideas' };
+const dir = n => path.join(app.getPath('userData'), n), okId = s => typeof s === 'string' && /^[\w-]{1,64}$/.test(s), SETS = { patterns: 'patterns', ideas: 'ideas', models: 'models' };
 const write = async (f, data, mode) => { await fsp.mkdir(path.dirname(f), { recursive: true }); const t = f + '.' + process.pid + '.tmp'; await fsp.writeFile(t, data, mode ? { mode } : undefined); await fsp.rename(t, f); };
 const readJson = async (f, or) => { try { return JSON.parse(await fsp.readFile(f, 'utf8')); } catch (e) { return or; } };
 const settings = () => readJson(dir('settings.json'), {}), saveSettings = async x => write(dir('settings.json'), JSON.stringify({ ...await settings(), ...x }), 0o600);
 let win = null, ready = null, busy = false; const tell = x => win && !win.isDestroyed() && win.webContents.send('tell', x);
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2' };
-const CSP = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; connect-src 'self' blob:; base-uri 'none'; form-action 'none'";
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.webp': 'image/webp', '.json': 'application/json', '.bin': 'application/octet-stream', '.txt': 'text/plain; charset=utf-8' };
+const CSP = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; connect-src 'self' blob:; worker-src 'self'; base-uri 'none'; form-action 'none'";
 
 function serve() {
   protocol.handle('app', async q => {

@@ -1,0 +1,4 @@
+Body, skins, eyes and hair: MakeHuman / MPFB2 and its community asset packs, CC0 1.0 (public domain).
+Hair by Margaret Toigo, Elvaerwyn, culturalibre and RehmanPolanski; system assets by Data Collection AB, Joel Palmius and Jonas Hauquier.
+https://creativecommons.org/publicdomain/zero/1.0/
+Three.js: MIT, see three-LICENSE.txt.

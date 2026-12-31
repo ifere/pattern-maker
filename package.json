@@ -9,7 +9,7 @@
   "updates": "",
   "scripts": {
     "start": "electron .",
-    "test": "node test/patterns.js && node test/update.js",
+    "test": "node test/patterns.js && node test/update.js && node test/model.js",
     "dist": "electron-builder --mac --universal --publish never"
   },
   "devDependencies": {
