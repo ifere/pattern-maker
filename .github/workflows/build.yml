@@ -1,4 +1,4 @@
-# Every change on main is tested, built into a Mac app and released. The app finds the release and offers "Install update".
+# Every change on main is tested, built into a Mac app and released. The app finds the release and offers "Quit and relaunch".
 name: Build the Mac app
 on:
   push: { branches: [main] }
@@ -26,9 +26,13 @@ jobs:
           mkdir -p "$HOME/try" && cp -R "/tmp/pm/Pattern Maker.app" "$HOME/try/" && hdiutil detach /tmp/pm
           codesign --verify --deep --strict "$HOME/try/Pattern Maker.app"
           PATTERN_SMOKE="$(mktemp -d)" "$HOME/try/Pattern Maker.app/Contents/MacOS/Pattern Maker"
+      - name: Update an installed copy
+        run: |
+          (cd dist && shasum -a 256 "Pattern-Maker-$VERSION.dmg" "Pattern-Maker-$VERSION.zip" > SHA256SUMS.txt)
+          node test/install.js "$HOME/try/Pattern Maker.app" "$PWD/dist" "$VERSION"
       - name: Release
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          cd dist && shasum -a 256 "Pattern-Maker-$VERSION.dmg" "Pattern-Maker-$VERSION.zip" > SHA256SUMS.txt
+          cd dist
           if gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then echo "Already released by the other Mac"; exit 0; fi
           gh release create "v$VERSION" "Pattern-Maker-$VERSION.dmg" "Pattern-Maker-$VERSION.zip" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Pattern Maker $VERSION" --notes "$(git log -1 --pretty=%B)"

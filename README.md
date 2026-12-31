@@ -15,7 +15,7 @@ Open **Settings** in the app and paste your own Anthropic API key. Set a monthly
 
 ## Updates
 
-The app looks for a new release when it opens. Press **Install update** and it downloads, checks and swaps itself, then opens again. Your saved patterns are kept.
+The app looks for a new release when it opens. Press **Quit and relaunch** and it downloads, checks and swaps itself, then opens again. Your saved patterns are kept.
 
 ## How it is built
 
