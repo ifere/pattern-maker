@@ -383,7 +383,7 @@ function waistband(out, s, m, info) {
 }
 
 /* ---------- trousers ---------- */
-const LEGS = { skinny: [.385, .27], slim: [.43, .345], tapered: [.46, .35], straight: [.48, .45], bootcut: [.44, .51], flare: [.43, .66], wide: [.62, .65], palazzo: [.8, .95] };
+const LEGS = { skinny: [.385, .27], slim: [.43, .345], tapered: [.46, .35], barrel: [.64, .4], straight: [.48, .45], bootcut: [.44, .51], flare: [.43, .66], wide: [.62, .65], palazzo: [.8, .95] };
 function trousers(m, s, target) {
   const F = FITS[s.fit], H = m.hip, eh = F.h, el = !target && s.waist === 'elastic', cd = m.rise + (target ? 1.5 : 0) + (s.fit === 'skin' ? -.8 : s.fit === 'relaxed' ? 1 : s.fit === 'oversized' ? 2.5 : 0), yHip = Math.min(m.waistHip, cd - 4), yK = m.knee, yL0 = Math.max(cd + 6, s.length), cuffed = !!s.cuff && !target && yL0 > m.knee + 12, yL = yL0 - (cuffed ? 6 : 0), n = target ? 0 : s.drop || 0;
   const Ex = -(H / 12 + 1.5 + (eh - 6) / 12), fork = H / 16 + .5, Fh = H / 4 + (eh - 2) / 4, Bh = H / 4 + (eh + 2) / 4;
@@ -392,8 +392,9 @@ function trousers(m, s, target) {
   /* leg half-widths about the crease; shorts end above the knee and use the hem width directly */
   const short = yL < yK + 1, hemW = hemC;
   const leg = d => { const hk = kneeC / 4 + d, hh = hemW / 4 + d; return { hk, hh }; };
-  const legPts = (from, sg, d, bow) => { const { hk, hh } = leg(d), hp = V(sg * hh - (short && sg < 0 ? Math.sign(d) * fork / 4 : 0), yL), kp = V(sg * hk, yK); if (short) return bez(from, V(from[0] + (hp[0] - from[0]) * .4 - sg * bow, lerp(from, hp, .33)[1]), V(hp[0], lerp(from, hp, .7)[1]), hp);
-    const dn = unit(sub(hp, kp)), ln = yK - from[1], tw = unit(add(dn, unit(sub(kp, from)))); return join(bez(from, V(from[0] + (kp[0] - from[0]) * .45 - sg * bow, from[1] + ln * .3), add(kp, mul(tw, -ln * .3)), kp, 40), bez(kp, add(kp, mul(tw, (yL - yK) * .2)), lerp(kp, hp, .6), hp, 20)); };
+  const barrel = s.leg === 'barrel' && !short, bulge = barrel ? Math.max(0, kneeC - hemC) * .045 : 0; /* a barrel leg curves out more at the side seam than at the inseam */
+  const legPts = (from, sg, d, bow) => { const { hh } = leg(d), hk = leg(d).hk + sg * bulge, hp = V(sg * hh - (short && sg < 0 ? Math.sign(d) * fork / 4 : 0), yL), kp = V(sg * hk, yK); if (short) return bez(from, V(from[0] + (hp[0] - from[0]) * .4 - sg * bow, lerp(from, hp, .33)[1]), V(hp[0], lerp(from, hp, .7)[1]), hp);
+    const dn = unit(sub(hp, kp)), ln = yK - from[1], tw = unit(add(dn, unit(sub(kp, from)))); return join(bez(from, V(from[0] + (kp[0] - from[0]) * .45 - sg * bow, from[1] + ln * .3), add(kp, mul(tw, -ln * .3)), kp, 40), bez(kp, add(kp, mul(tw, (yL - yK) * (barrel ? .42 : .2))), lerp(kp, hp, barrel ? .74 : .6), hp, 20)); };
   /* front */
   const supF = Fh - 1 - wq[0], dF = el || supF < 1.6 ? 0 : clamp(supF * .45, .8, 3), si = el ? 0 : supF - dF, J = V(Ex + (el ? 0 : 1), el ? 0 : .6), hipF = V(Ex + Fh, yHip), K = V(hipF[0] - si, el ? 0 : -.4);
   const forkF = V(Ex - fork, cd), corner = V(Ex, cd), hipCF = V(Ex, yHip), a = fork, b = cd - yHip;
