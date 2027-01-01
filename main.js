@@ -31,7 +31,7 @@ on('saveFile', async (name, bytes) => { const clean = String(name).replace(/[\/\
 on('settings', async () => { const s = await settings(); return { hasKey: !!s.key, end: s.key ? s.key.slice(-4) : '', model: s.model || 'sonnet', version: app.getVersion(), updates: !!pkg.updates }; });
 on('setKey', async k => { k = String(k || '').trim(); if (k && !/^sk-ant-[\w-]{20,}$/.test(k)) throw Object.assign(new Error('That does not look like an Anthropic key'), { code: 'shape' }); await saveSettings({ key: k }); });
 on('setModel', async m => { if (claude.MODELS[m]) await saveSettings({ model: m }); });
-on('ask', async (prompt, images) => { const s = await settings(); return claude.ask({ key: s.key, model: s.model, prompt, images }); });
+on('ask', async (prompt, images, web) => { const s = await settings(); return claude.ask({ key: s.key, model: s.model, prompt, images, web: web === true }); });
 on('folder', async () => { await fsp.mkdir(dir('patterns'), { recursive: true }); shell.openPath(app.getPath('userData')); });
 on('check', () => look(true)); on('install', doInstall);
 
