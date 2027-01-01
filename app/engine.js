@@ -34,7 +34,13 @@ const KIDS = { 2: [53, 52, 56, 92], 3: [55, 53, 58, 98], 4: [57, 54, 60, 104], 5
 const TABLE = { w: SIZES, m: MEN, k: KIDS };
 function estimateMan(c, w, hip, ht) { const d = c - 100, h = ht - 176; return { neck: r1(40 + .22 * d), shoulder: r1(15.2 + .06 * d), back: r1(40 + .24 * d), chest: r1(39 + .26 * d), armscye: r1(24.4 + .13 * d + .06 * h), nape: r1(44.2 + .03 * d + .24 * h), waistHip: r1(20 + .03 * d + .07 * h), topArm: r1(32 + .27 * d), wrist: r1(17.8 + .07 * d), arm: r1(64 + .02 * d + .35 * h), rise: r1(27.4 + .1 * (hip - 101) + .1 * h), knee: r1(61 + .36 * h), floor: r1(108 + .62 * h) }; }
 function estimateChild(c, w, hip, ht) { const h = ht - 104, d = c - 57; return { neck: r1(26.5 + .25 * d), shoulder: r1(7.8 + .08 * h), back: r1(23.4 + .35 * d), chest: r1(22.4 + .36 * d), armscye: r1(14 + .1 * h), nape: r1(25 + .25 * h), waistHip: r1(12.4 + .1 * h), topArm: r1(18 + .28 * d), wrist: r1(12 + .1 * d), arm: r1(38.5 + .37 * h), rise: r1(18 + .12 * h), knee: r1(36 + .4 * h), floor: r1(62.5 + .68 * h) }; }
-function measures(m) { const who = m.who || 'w', e = (who === 'm' ? estimateMan : who === 'k' ? estimateChild : estimate)(m.bust, m.waist, m.hip, m.height || 166), o = { who, bust: m.bust, waist: m.waist, hip: m.hip, height: m.height || 166, cup: who === 'w' ? m.cup || 'B' : 'B' }; for (const k in e) o[k] = m[k] > 0 ? m[k] : e[k]; return o; }
+function measures(m) { const who = m.who || 'w', e = (who === 'm' ? estimateMan : who === 'k' ? estimateChild : estimate)(who === 'w' && m.over > 0 ? m.over + 5 : m.bust, m.waist, m.hip, m.height || 166), o = { who, bust: m.bust, waist: m.waist, hip: m.hip, height: m.height || 166, cup: who === 'w' ? m.cup || 'B' : 'B' }; for (const k in e) o[k] = m[k] > 0 ? m[k] : e[k]; for (const k of EXTRA) o[k] = m[k] > 0 ? m[k] : 0; o.full = who === 'w' ? fullness(o) : 0; return o; }
+/* Measurements the draft uses only when somebody has really taken them. Nothing is guessed for these. */
+const EXTRA = ['over', 'under', 'tummy', 'frontLen', 'bpDepth', 'bpSpan', 'elbow', 'thigh', 'kneeR', 'calf', 'ankle', 'crotch'];
+/* How full the bust is. Bust minus above-bust says it best, because bra sizes differ from shop to shop. Otherwise it is the cup. */
+const fullness = m => m.over ? clamp((m.bust - m.over - 5) / 2.54 * 1.1, -2, 9.5) : CUPS[m.cup];
+/* What those measurements usually are, to show beside an empty box and to notice a slip of the tape */
+function usual(m) { const k = m.who === 'k', d = m.who === 'w'; return { over: m.bust - 5 - 2.3 * CUPS[m.cup] * .9, under: m.bust - (d ? 13 + 2.3 * CUPS[m.cup] : 6), tummy: m.waist + (m.hip - m.waist) * .6, frontLen: m.nape + (k ? 1 : 2.5) + (d ? .08 * (m.bust - 88) + .45 * CUPS[m.cup] : 0), bpDepth: 26 + .2 * (m.bust - 90) + .5 * CUPS[m.cup], bpSpan: 19 + .13 * (m.bust - 90), elbow: m.topArm * .88, thigh: m.hip * .59, kneeR: m.hip * .385, calf: m.hip * .37, ankle: m.hip * .215, crotch: m.rise * 1.3 + m.hip * .33 }; }
 const CUPS = { AA: -2, A: -1.4, B: 0, C: 1.1, D: 2.2, DD: 3.3, E: 4.4, F: 5.5, FF: 6.2, G: 6.9, GG: 7.5, H: 8 };
 const FITS = { skin: { e: -4, w: -3, h: -3, arm: 0, cap: .4, drop: 0 }, close: { e: 6, w: 3, h: 4, arm: 4, cap: 2.2, drop: 0 }, regular: { e: 10, w: 5, h: 6, arm: 5.5, cap: 2.2, drop: 0 }, relaxed: { e: 16, w: 12, h: 12, arm: 9, cap: 1, drop: 1.2 }, oversized: { e: 26, w: 24, h: 22, arm: 14, cap: .4, drop: 3.5 } };
 
@@ -118,8 +124,8 @@ function bodice(m, s, joined) {
   if (s.support === 'one') return oneShoulder(m, s, joined);
   const F = FITS[s.fit], body = s.support || 'shoulders', bare = body !== 'shoulders', sleeve = !bare && s.sleeve !== 'none';
   const e = bare ? Math.min(F.e, s.support === 'strapless' ? .5 : 2.5) : s.snug ? Math.min(F.e, 2.5) : F.e, adj = (e - 10) / 2, dartless = s.dart === 'none' || s.fit === 'skin' && s.dart !== 'side';
-  const ds = dartless ? 0 : Math.max(3, 7 + .6 * (m.bust - 88) / 4 + CUPS[m.cup]);
-  const lift = dartless ? 0 : Math.max(0, (m.bust - 92) / 8) + Math.max(-.6, CUPS[m.cup] * .45);
+  const ds = dartless ? 0 : Math.max(3, 7 + .6 * (m.bust - 88) / 4 + m.full);
+  const lift = dartless ? 0 : Math.max(0, (m.bust - 92) / 8) + Math.max(-.6, m.full * .45);
   const Wd = m.bust / 2 + 5 + adj, yB = 1.5 + m.armscye + .5 + Math.max(0, e - 10) * .16, yW = 1.5 + m.nape;
   const xL = m.back / 2 + .5 + adj * .25, xT = Wd - (m.chest / 2 + ds / 2 + adj * .25 + (dartless ? 1.6 : 0)), xZ = (xL + xT) / 2;
   const cut = sleeve ? -F.drop : bare ? 0 : 1.2, yU = sleeve ? yB : yB - 1, sh = m.shoulder;
@@ -127,9 +133,12 @@ function bodice(m, s, joined) {
   /* back shoulder */
   const G = V(m.neck / 5 - .2, 0), I0 = V(G[0] + Math.sqrt(Math.max(1, (sh + .5) ** 2 - Hy * Hy)), Hy), ub = unit(sub(I0, G)), I = add(G, mul(ub, sh + .5 - cut));
   /* front, before the dart is moved */
-  const yD = -lift, R = V(Wd - (m.neck / 5 - .7), yD), BP = V((Wd + xT) / 2, yB + 2.5);
+  const bx = m.bpSpan && !dartless ? clamp(Wd - m.bpSpan / 2, xT + .8, Wd - 5) : (Wd + xT) / 2, Rx = Wd - (m.neck / 5 - .7), drop = dartless ? 0 : clamp(.5 + (m.bust - 80) / 30, .5, 1.6); let yD = -lift, by = yB + 2.5;
+  /* measured front length and bust point: the front is made exactly as long as the tape went, over the bust to the waist */
+  if (!dartless) { const dx = bx - Rx, far = b => Math.sqrt(Math.max(1, b * b - dx * dx)); if (m.bpDepth && m.frontLen) { by = clamp(m.bpDepth + yW + drop - m.frontLen - .3, yB - 2.5, Math.min(yB + 9, yW - 6)); yD = clamp(by - far(Math.max(8, m.frontLen + .3 - (yW + drop - by))), -12, 5.5); } else if (m.bpDepth) by = clamp(yD + far(m.bpDepth), yB - 2.5, Math.min(yB + 9, yW - 6)); else if (m.frontLen) yD = clamp(by - far(Math.max(8, m.frontLen + .3 - (yW + drop - by))), -12, 5.5); }
+  const R = V(Rx, yD), BP = V(bx, by);
   const th = ds ? 2 * Math.asin(ds / 2 / dist(R, BP)) : 0, W0 = rot(R, BP, -th);
-  const dy = dartless ? sh * .36 : clamp(Hy + 1.5 - lift / 2 - W0[1], 1, sh * .85);
+  const dy = dartless ? sh * .36 : clamp(Hy + 1.5 + yD / 2 - W0[1], 1, sh * .85);
   const X0 = V(W0[0] - Math.sqrt(sh * sh - dy * dy), W0[1] + dy), uf0 = unit(sub(X0, W0)), X = add(W0, mul(uf0, sh - cut));
   const perp = (u, y) => { const n = [-u[1], u[0]]; return n[1] > 0 ? n : mul(n, -1); };
   /* armholes */
@@ -142,15 +151,15 @@ function bodice(m, s, joined) {
   if (t > 0 && !dartless) { fd = clamp(t * .33, 0, 4.6); bd = clamp(t * .27, 0, 4.2); if (fd < .8) fd = 0; if (bd < .8) bd = 0; si = (t - fd - bd) / 2; }
   if (s.fit === 'skin' || dartless) si = Math.min(si, joined ? 99 : 5);
   const below = joined ? 0 : s.below, yE = Math.max(yW + below, yU + 9), yH = yW + m.waistHip;
-  const hipOut = Math.max(shape === 'loose' ? 0 : -99, ((m.hip + F.h) / 2 - Wd) / 2) + (joined ? 0 : (s.flare || 0));
+  const hipOut = Math.max(shape === 'loose' ? 0 : -99, ((seat(m) + F.h) / 2 - Wd) / 2) + (joined ? 0 : (s.flare || 0));
   const wOut = shape === 'loose' && !joined ? Math.max(-si, hipOut * .45) : -si;
   const side = (() => { const a = V(0, yU), w = V(wOut, yW), h = V(hipOut, yH), sl = (hipOut - wOut) / m.waistHip;
-    const up = bez(a, V(wOut * .3, yU + (yW - yU) * .35), V(wOut - (shape === 'loose' ? sl : 0) * (yW - yU) * .3, yW - (yW - yU) * .3), w, 40), dn = bez(w, V(wOut + (shape === 'loose' ? sl : 0) * m.waistHip * .35, yW + m.waistHip * .35), V(hipOut, yH - m.waistHip * (s.flare > 2 ? .15 : .4)), h, 40);
+    const up = bez(a, V(wOut * .3, yU + (yW - yU) * .35), V(wOut - (shape === 'loose' ? sl : 0) * (yW - yU) * .3, yW - (yW - yU) * .3), w, 40), dn = bez(w, V(wOut + (shape === 'loose' ? sl : 0) * m.waistHip * .35 + Math.max(0, hipOut - wOut) * .55 * tum(m), yW + m.waistHip * .35), V(hipOut, yH - m.waistHip * (s.flare > 2 ? .15 : .4)), h, 40);
     const all = join(up, dn, [V(hipOut + (yE > yH ? (s.flare || 0) / m.waistHip * (yE - yH) : 0), Math.max(yH + .01, yE + 5))]); return all; })();
   const sideTo = y => { const o = []; for (let i = 0; i < side.length; i++) { if (side[i][1] >= y) { const a = side[i - 1], b = side[i]; o.push(lerp(a, b, (y - a[1]) / (b[1] - a[1]))); break; } o.push(side[i]); } return o; };
   const endDir0 = (() => { const q = sideTo(yE), n = q.length; return unit(sub(q[n - 1], q[n - 4])); })();
   const raise = joined ? 0 : clamp(endDir0[0] / endDir0[1] * Wd / 2 * .45, 0, 6), sd = sideTo(yE - raise), sB = sd.map(p => V(xZ + p[0], p[1])), sF = sd.map(p => V(xZ - p[0], p[1]));
-  const drop = dartless ? 0 : clamp(.5 + (m.bust - 80) / 30, .5, 1.6), hemK = joined ? 'seam' : 'hem', hemN = joined ? 'waist' : 'hem';
+  const hemK = joined ? 'seam' : 'hem', hemN = joined ? 'waist' : 'hem';
   const dirB = unit(sub(sB[sB.length - 1], sB[sB.length - 4])), dirF = unit(sub(sF[sF.length - 1], sF[sF.length - 4]));
   /* vertical darts: one-ended at a waist seam, or double-ended when the top continues below it */
   function vdart(x, w, top, low) {
@@ -160,7 +169,7 @@ function bodice(m, s, joined) {
     return { inner: [V(x, top), V(x + w / 2, yW), V(x, yl), V(x - w / 2, yW)] };
   }
   const cbSeam = opensBack(s.close), mkHem = (c, sP, dir) => hemCurve(c, sP, dir);
-  const hipLow = Math.min(12, m.waistHip * .6);
+  const hipLow = Math.min(12, m.waistHip * .6) * (1 - .45 * tum(m));
   /* ---- back piece ---- */
   const backArm = ahB(), nwMax = Math.max(0, sh - Math.max(cut, 0) - 3.5), nw = clamp(s.neckWidth, 0, nwMax);
   const vb = vdart(xL * .52, bd, yB + (bare ? 3 : 1), hipLow + 1), hb = mkHem(V(0, yE), sB[sB.length - 1], dirB), HB = dartEdge(hemN, hb, vb && vb.edge ? [vb.edge] : [], hemK, joined || Math.abs(yE - yW) < .5);
@@ -223,7 +232,7 @@ function bodice(m, s, joined) {
   const aF = bare ? 0 : len(armF), aB = bare ? 0 : len(armB), nF = 7.5, nB = 8.5;
   if (!bare) { fr.notches.push(notch(rev(armF), nF)); B.notches.push(notch(rev(armB), nB, true)); }
   if (yE > yW + 3) { const i = sB.findIndex(p => p[1] >= yW); B.notches.push({ p: sB[i], t: V(0, 1) }); fr.notches.push({ p: useWaist ? RT(sF[i]) : sF[i], t: V(0, 1) }); }
-  const out = { pieces: [fr, B], info: { Wd, yW, yE, yB, aF, aB, strapAt, BP, nF, nB, neckF: len(neckF), neckB: len(neckB), ds, wOut, over, neckW: nw } };
+  const out = { pieces: [fr, B], info: { front: dartless ? 0 : dist(R, BP) + yW + drop - BP[1], Wd, yW, yE, yB, aF, aB, strapAt, BP, nF, nB, neckF: len(neckF), neckB: len(neckB), ds, wOut, over, neckW: nw } };
   if (band) out.pieces.push(rect('band', 'Button band', len(fr.edges[0].pts), 6, 2, 'Fold lengthwise. Finished 3 cm wide, centred on the front.', true));
   if (body === 'cami') out.pieces.push(rect('strap', 'Strap', 42, 3.2, 2, 'Fold and stitch to about 1 cm wide. Cut long, then trim at the fitting.'));
   /* a band of other fabric round the top edge */
@@ -312,19 +321,23 @@ function sleeves(m, s, aF, aB, nF, nB, info, sh) {
   let w = bic, puff = type === 'puff' ? 9 : 0, rise = puff ? 2.5 : 0; const notB = notch(back, nB, true), notF = notch(rev(front), nF);
   const capN = [V(xa, -h)];
   if (puff) { const g = p => V(p[0], p[1] * (h + rise) / h); back = back.map(g); front = front.map(p => add(g(p), V(puff, 0))); notB.p = g(notB.p); notF.p = add(g(notF.p), V(puff, 0)); w += puff; capN[0] = V(xa + puff / 2, -h - rise); }
-  const cx = w / 2, wr = m.wrist + (s.fit === 'skin' ? 1 : 5), taper = bic - (bic - wr) * clamp(ul / (m.arm - h), 0, 1);
-  const cuffed = type === 'bishop' || type === 'puff', hw = type === 'bell' ? taper + s.sleeveFlare : type === 'bishop' ? bic + Math.min(6, s.sleeveFlare * .4) : type === 'puff' ? w : Math.max(taper, wr);
+  const cx = w / 2, wr = m.wrist + (s.fit === 'skin' ? 1 : 5), elb = b => { const y = m.arm * .57 - h, need = m.elbow ? m.elbow + (s.fit === 'skin' ? -1 : 3) : 0; return need && type === 'straight' && y > 0 && ul > y && b < 1e3 ? Math.min(b, b + (need - b) * ul / y) : 0; }, taper = bic - (bic - wr) * clamp(ul / (m.arm - h), 0, 1);
+  const cuffed = type === 'bishop' || type === 'puff', hw = type === 'bell' ? taper + s.sleeveFlare : type === 'bishop' ? bic + Math.min(6, s.sleeveFlare * .4) : type === 'puff' ? w : Math.max(taper, wr, elb(bic));
   const cuffH = cuffed ? (type === 'puff' ? 2.5 : 4) : 0, y1 = Math.max(2, ul - cuffH), a = V(cx - hw / 2, y1), b = V(cx + hw / 2, y1), cap = join(back, front), curveY = type === 'bell' ? 1.4 : 0;
   const p = { id: 'sleeve', name: 'Sleeve', cut: 2, fold: false, darts: [], inner: [], notches: [notB, notF, { p: capN[0], t: V(1, 0) }], grain: [V(cx, -h * .45), V(cx, Math.max(1.5, y1 - 2))], label: V(cx - Math.min(7, w * .24), -h * .28),
     edges: [E('cap', cap), E('sideF', [V(w, 0), b]), E('hem', curveY ? bez(b, V(cx + hw * .2, y1 + curveY), V(cx - hw * .2, y1 + curveY), a) : [b, a], cuffed ? 'seam' : 'hem'), E('sideB', [a, V(0, 0)])] };
   if (puff) p.note = 'Gather the cap between the notches to fit the armhole.';
   if (cuffed) p.note = (p.note ? p.note + ' ' : '') + 'Gather the lower edge into the cuff.';
-  info.sleeveSeam = [len(p.edges[1].pts), len(p.edges[3].pts)]; info.puff = puff;
+  if (m.elbow) { const y = m.arm * .57 - h; if (y > 0 && ul > y) info.elbow = bic + (hw - bic) * y / ul; } info.sleeveSeam = [len(p.edges[1].pts), len(p.edges[3].pts)]; info.puff = puff;
   const out = [p]; if (cuffed) { const cl = type === 'puff' ? taper + 1 : wr + 1; out.push(rect('cuff', 'Cuff', cl, cuffH * 2, 2, 'Fold lengthwise.', true)); }
   return out;
 }
 
 /* ---------- skirts ---------- */
+/* a tummy rounder than the hips needs the width of the tummy. tum is how far the tummy is past the usual line from waist to hip, 0 to 1 */
+const seat = m => Math.max(m.hip, m.tummy || 0), tum = m => m.tummy ? clamp((m.tummy - (m.waist + (m.hip - m.waist) * .6)) / Math.max(4, (m.hip - m.waist) * .34), 0, 1) : 0;
+/* finished width of a piece at a level, with the darts sewn up */
+function widthAt(p, y) { const x = [], P = p.edges.filter(e => e.name !== 'dart').flatMap(e => e.pts); for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length]; if (a[1] > y !== b[1] > y) x.push(a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1])); } if (x.length < 2) return 0; let w = Math.max(...x) - Math.min(...x); for (const d of p.darts || []) { const top = (d.a[1] + d.b[1]) / 2; if (d.tip && y > top && y < d.tip[1]) w -= dist(d.a, d.b) * (d.tip[1] - y) / (d.tip[1] - top); } return w; }
 /* Lowers a waist edge by n: trims the seams it meets and shortens the darts. */
 function lowerWaist(wp, n, left, right, darts) {
   const f = x => interpX(wp, clamp(x, Math.min(wp[0][0], wp[wp.length - 1][0]), Math.max(wp[0][0], wp[wp.length - 1][0])))[1] + n;
@@ -347,13 +360,13 @@ function skirt(m, s, target) {
     [0, 1].forEach(b => { const w = (el ? m.hip / 4 + 2 : tw[b]) * s.fullness; mk(b ? 'sback' : 'sfront', b ? 'Skirt back' : 'Skirt front', [E(b ? 'cb' : 'cf', [V(0, 0), V(0, L)], foldOf(b)), E('hem', [V(0, L), V(w, L)], 'hem'), E('side', [V(w, L), V(w, 0)]), E('waist', [V(w, 0), V(0, 0)])], { cut: foldOf(b) === 'fold' ? 1 : 2, fold: foldOf(b) === 'fold', grain: [V(w * .3, 6), V(w * .3, Math.min(L - 4, 32))], label: V(w * .6, L * .35), note: 'Gather the top edge to fit the waist.' }); });
     info.gathered = true;
   } else {
-    const hq = (m.hip + F.h) / 4, k = el ? 0 : (tw[0] - tw[1]) / 2 * .6, hw = [hq + k, hq - k], sup = [hw[0] - tw[0], hw[1] - tw[1]], wh = m.waistHip, up = 1.2;
+    const hq = (seat(m) + F.h) / 4, k = el ? 0 : (tw[0] - tw[1]) / 2 * .6, hw = [hq + k, hq - k], sup = [hw[0] - tw[0], hw[1] - tw[1]], wh = m.waistHip, up = 1.2;
     const skin = s.fit === 'skin', si = el ? 0 : clamp(Math.min(...sup) * (skin ? 1 : .5), Math.min(0, Math.min(...sup)), skin ? 8 : 4.5), flare = type === 'aline' ? s.flare : type === 'pencil' ? -Math.min(2.5, Math.max(0, L - wh) * .07) : 0, dn = Math.max(1, L - wh);
     const sideLen = dn, hx = flare * clamp(dn / 38, .3, 1.6), hyy = Math.sqrt(Math.max(1, sideLen ** 2 - hx ** 2));
     [0, 1].forEach(b => {
-      const W = hw[b], sidePts = join(bez(V(W - si, el ? 0 : -up), V(W - si * .35, wh * .35), V(W - hx * .12, wh * .68), V(W, wh), 40), [V(W + hx, wh + hyy)]), c0 = b && !el ? 1 : 0;
+      const W = hw[b], sidePts = join(bez(V(W - si, el ? 0 : -up), V(W - si * .35 * (1 - .8 * tum(m)), wh * (.35 - .15 * tum(m))), V(W - hx * .12, wh * .68), V(W, wh), 40), [V(W + hx, wh + hyy)]), c0 = b && !el ? 1 : 0;
       let wp = bez(V(0, c0), V((W - si) * .4, c0), V((W - si) * .72, el ? 0 : -up * .55), V(W - si, el ? 0 : -up), 40), d = [];
-      const tot = el ? 0 : len(wp) - tw[b], len0 = b ? 13.5 : 9.5;
+      const tot = el ? 0 : len(wp) - tw[b], len0 = b ? 13.5 : 9.5 * (1 - .4 * tum(m));
       if (tot > (skin ? 1.2 : .5)) { const two = tot > 3.4, xs = two ? [.36, .68] : [.48], ln = two ? [len0, len0 - 2] : [len0]; xs.forEach((f, i) => { const x = (W - si) * f; d.push({ x, w: tot / xs.length, tip: V(x, interpX(wp, x)[1] + Math.min(ln[i], wh - 3)) }); }); }
       const q = lowerWaist(wp, n, [V(0, c0), V(0, L + c0 * 0)], sidePts, d), sLow = q.r, D = dartEdge('waist', q.w, q.d, 'seam', true);
       const hem = hemCurve(V(0, L), sLow[sLow.length - 1], unit(sub(sLow[sLow.length - 1], V(W, wh)))), cy = q.l[0];
@@ -396,11 +409,16 @@ function yokeOf(p, dc, ds) {
 }
 
 /* ---------- trousers ---------- */
+const THIGH = { skin: -5, close: 2, regular: 4, relaxed: 7, oversized: 11 };
 const LEGS = { legging: [.37, .235], skinny: [.385, .27], slim: [.43, .345], tapered: [.46, .35], carrot: [.56, .34], barrel: [.64, .4], balloon: [.76, .5], harem: [.6, .34], straight: [.48, .45], bootcut: [.44, .51], flare: [.43, .66], bell: [.4, .84], wide: [.62, .65], palazzo: [.8, .95] };
-function trousers(m, s, target) {
-  const F = FITS[s.fit], H = m.hip, eh = F.h, el = !target && ['elastic', 'paperbag'].includes(s.waist), big = m.height / 166, cd = Math.min(m.knee - 11 * big, (s.crotchDrop || 0) * big + m.rise + (target ? 1.5 : 0) + (s.fit === 'skin' ? -.8 : s.fit === 'relaxed' ? 1 : s.fit === 'oversized' ? 2.5 : 0)), yHip = Math.min(m.waistHip, cd - 4), yK = m.knee, yL0 = Math.max(cd + 6, s.length), cuffed = !!s.cuff && !target && yL0 > m.knee + 12, yL = yL0 - (cuffed ? 6 : 0), n = target ? 0 : s.drop || 0;
-  const Ex = -(H / 12 + 1.5 + (eh - 6) / 12), fork = H / 16 + .5, Fh = H / 4 + (eh - 2) / 4, Bh = H / 4 + (eh + 2) / 4;
-  const kneeC = s.knee, hemC = s.hem, atHem = y => y >= yK ? kneeC + (hemC - kneeC) * clamp((y - yK) / Math.max(1, m.floor - 3 - yK), 0, 1.05) : null;
+/* fix: extra width at the fork, and extra back length, that a measured thigh or crotch asks for */
+function trousers(m, s, target, fix) {
+  if (!fix && (m.thigh || m.crotch && !target)) { const f = { fork: 0, up: 0, side: 0, knee: 0 }; let o; for (let i = 0; i < 12; i++) { o = trousers(m, s, target, f); const q = o.info; if (m.thigh) { const d = m.thigh + THIGH[s.fit] - q.thigh, k = clamp(f.fork + d / 3.2, 0, 2.6); if (k > 2.55 || f.side > 0) f.side = clamp(f.side + d * .6, 0, 9); if (f.side > 8.9 || f.knee > 0) f.knee = clamp(f.knee + d, 0, 14); f.fork = k; } if (m.crotch && !target) f.up = clamp(f.up + (m.crotch + (s.fit === 'skin' ? -3 : s.fit === 'close' ? 0 : s.fit === 'regular' ? 1 : 2.5) + 1.8 * (s.crotchDrop || 0) * m.height / 166 - q.crotch) * .8, -4.5, 8); } return trousers(m, s, target, f); } fix = fix || { fork: 0, up: 0, side: 0, knee: 0 };
+  const F = FITS[s.fit], H = seat(m), eh = F.h, el = !target && ['elastic', 'paperbag'].includes(s.waist), big = m.height / 166, cd = Math.min(m.knee - 11 * big, (s.crotchDrop || 0) * big + m.rise + (target ? 1.5 : 0) + (s.fit === 'skin' ? -.8 : s.fit === 'relaxed' ? 1 : s.fit === 'oversized' ? 2.5 : 0)), yHip = Math.min(m.waistHip, cd - 4), yK = m.knee, yL0 = Math.max(cd + 6, s.length), cuffed = !!s.cuff && !target && yL0 > m.knee + 12, yL = yL0 - (cuffed ? 6 : 0), n = target ? 0 : s.drop || 0;
+  const snug = s.fit === 'skin' || s.stretchy, Ex = -(H / 12 + 1.5 + (eh - 6) / 12), fork = H / 16 + .5 + fix.fork, Fh = (H + fix.side) / 4 + (eh - 2) / 4, Bh = (H + fix.side) / 4 + (eh + 2) / 4;
+  const shin = m.floor - 3 - yK; let kneeC = s.knee + fix.knee, hemC = s.hem; /* never narrower than the leg that has to go through it */
+  if (yL >= yK + 1) { if (m.kneeR) kneeC = Math.max(kneeC, m.kneeR + (snug ? -2 : 3)); if (m.ankle) hemC = Math.max(hemC, m.ankle + (snug ? 0 : 4)); const u = .3, at = kneeC + (hemC - kneeC) * u, need = m.calf ? m.calf + (snug ? -2 : 2) - at : 0; if (need > 0 && yL > yK + shin * u) { hemC += need * .6 / u * .5; kneeC += (need - (need * .6 / u * .5) * u) / (1 - u); } }
+  const atHem = y => y >= yK ? kneeC + (hemC - kneeC) * clamp((y - yK) / Math.max(1, shin), 0, 1.05) : null;
   const wq = target || [m.waist / 4 + .75, m.waist / 4 + .25], out = [], info = { yHip, cd };
   /* leg half-widths about the crease; shorts end above the knee and use the hem width directly */
   const short = yL < yK + 1, hemW = hemC;
@@ -415,11 +433,11 @@ function trousers(m, s, target) {
   const crF = join([J], bez(hipCF, V(Ex, yHip + b * .62), V(Ex - a * .4, cd), forkF, 36));
   const sideOf = (top, hip, d) => { const lp = legPts(hip, 1, d, 0); const t0 = unit(sub(lp[1], lp[0])); return join(bez(top, V(top[0] + (hip[0] - top[0]) * .62, top[1] + (hip[1] - top[1]) * .34), add(hip, mul(t0, -(hip[1] - top[1]) * .34)), hip, 40), lp); };
   const sdF = sideOf(K, hipF, -.5), inF = legPts(forkF, -1, -.5, -.0 + .9);
-  const wF = Array.from({ length: 31 }, (_, i) => lerp(J, K, i / 30)), dartsF = pl ? Array.from({ length: pl }, (_, i) => ({ x: i ? K[0] * .5 : 0, w: (PW + dF) / pl, tip: V(i ? K[0] * .5 : 0, 60) })) : dF ? [{ x: 0, w: dF, tip: V(0, 10) }] : [];
+  const wF = Array.from({ length: 31 }, (_, i) => lerp(J, K, i / 30)), dartsF = pl ? Array.from({ length: pl }, (_, i) => ({ x: i ? K[0] * .5 : 0, w: (PW + dF) / pl, tip: V(i ? K[0] * .5 : 0, 60) })) : dF ? [{ x: 0, w: dF, tip: V(0, 10 * (1 - .4 * tum(m))) }] : [];
   /* back */
-  const Qx = Ex + Math.abs(Ex) / 4, tilt = el ? 1.2 : 2, vUp = s.fit === 'skin' ? 2.4 : 2, Vp = V(Qx + tilt, el ? -vUp : -vUp), Tm = V(Qx + 0, cd / 2), hipB = V(Qx + Bh, yHip);
+  const Qx = Ex + Math.abs(Ex) / 4, tilt = el ? 1.2 : 2, vUp = (s.fit === 'skin' ? 2.4 : 2) + (target ? 0 : fix.up), Vp = V(Qx + tilt, el ? -vUp : -vUp), Tm = V(Qx + 0, cd / 2), hipB = V(Qx + Bh, yHip);
   const forkB = d => V(Ex - fork - fork / 2, cd + d);
-  const inLen = len(inF), dY = bisect(d => len(legPts(forkB(d), -1, .5, 1.3)) - (inLen - .3), -3, 9.5 * big), FB = forkB(dY), inB = legPts(FB, -1, .5, 1.3);
+  const inLen = len(inF), dY = bisect(d => len(legPts(forkB(d), -1, .5, 1.3)) - (inLen - .3), -3, (fix.fork || fix.up ? 14 : 9.5) * big), FB = forkB(dY), inB = legPts(FB, -1, .5, 1.3);
   const bw = Vp[0] + wq[1], supB = hipB[0] - bw, siB = el ? 0 : Math.min(si, Math.max(0, supB - 1)), dB = el ? 0 : Math.max(0, supB - siB), Wx = hipB[0] - siB;
   const sl = len(sdF), Wy = bisect(y => len(sideOf(V(Wx, y), hipB, .5)) - sl, -8, 6), Wp = V(Wx, Wy), sdB = sideOf(Wp, hipB, .5);
   /* the seat line is longer than its horizontal width, so the dart takes up the difference */
@@ -436,8 +454,8 @@ function trousers(m, s, target) {
     if (i && s.yoke && !el && !target) { const y = yokeOf(p, 6.2 * big, 4.2 * big); if (y) out.push(y); }
   });
   info.hipG = 2 * (Fh + Bh + (() => { const x = Vp[0] + (Tm[0] - Vp[0]) * (yHip - Vp[1]) / (Tm[1] - Vp[1]); return yHip < Tm[1] ? Qx - x : interpX(rev(crB), Qx)[0] - Qx; })()); const yT = Math.max(cd, FB[1]) + 1, xs = (pl, y) => { for (let i = 1; i < pl.length; i++) if ((pl[i - 1][1] - y) * (pl[i][1] - y) <= 0 && pl[i][1] !== pl[i - 1][1]) return lerp(pl[i - 1], pl[i], (y - pl[i - 1][1]) / (pl[i][1] - pl[i - 1][1]))[0]; return NaN; };
-  info.hipG = 2 * ((xs(sdF, yHip) - Ex) + (xs(sdB, yHip) - xs(crB, yHip))); info.thigh = (xs(sdF, yT) - xs(inF, yT)) + (xs(sdB, yT) - xs(inB, yT)); info.hem = hemW; info.short = short;
-  if (cuffed) out.push(rect('ankcuff', 'Ankle cuff', Math.round(m.hip * .23 * 10) / 10, 12, 2, 'Cut from stretchy ribbing. Fold lengthwise. Gather the leg end into it.'));
+  info.hipG = 2 * ((xs(sdF, yHip) - Ex) + (xs(sdB, yHip) - xs(crB, yHip))); info.thigh = (xs(sdF, yT) - xs(inF, yT)) + (xs(sdB, yT) - xs(inB, yT)); info.hem = hemW; info.knee = kneeC; info.short = short; info.calf = kneeC + (hemC - kneeC) * .3; info.calfOn = yL > yK + shin * .3; info.crotch = len(crF) + len(crB);
+  if (cuffed) out.push(rect('ankcuff', 'Ankle cuff', Math.round((m.ankle || m.hip * .23) * 10) / 10, 12, 2, 'Cut from stretchy ribbing. Fold lengthwise. Gather the leg end into it.'));
   if (s.pockets) out.push(pocket());
   const kz = clamp(m.hip / 100, .6, 1.12), r5 = v => Math.round(v * kz * 2) / 2;
   if (s.backPockets) { const w = r5(14.5), h = r5(16); out.push({ id: 'bpocket', name: 'Back pocket', edges: [E('top', [V(0, 0), V(w, 0)], 'hem'), E('edge', [V(w, 0), V(w * .96, h * .78), V(w / 2, h), V(w * .04, h * .78), V(0, 0)])], darts: [], inner: [], notches: [], cut: 2, fold: false, grain: [V(w * .2, 2.5), V(w * .2, h * .7)], label: V(w * .36, h * .42), small: true, note: 'Hem the top edge, press the other edges under and topstitch to the back, about 3 cm below the yoke or 9 cm below the waist.' }); }
@@ -462,6 +480,7 @@ function build(meas, sp0) {
   if (t.front === 'wrap') { t.panels = 'none'; t.neckRuffle = false; t.collar = 'none'; if (t.dart === 'none' && m.who === 'w' && t.fit !== 'skin') t.dart = 'side'; }
   const ck = (label, a, b, want, tol, why) => checks.push({ label, a, b, diff: a - b, ok: Math.abs(a - b - want) <= tol, why });
   const girth = (label, garment, body, min) => checks.push({ label, a: garment, b: body, diff: garment - body, ok: garment - body >= min, girth: true, why: garment - body >= 0 ? 'room to move' : 'fabric must stretch' });
+  const room = (label, garment, body, min) => { if (body && garment) { girth(label, garment, body, min); const c = checks[checks.length - 1]; if (!c.ok) warn.push(label + ': the pattern gives ' + Math.round(garment) + ' cm for your ' + Math.round(body) + ' cm. Choose a looser fit or a stretchier fabric.'); } };
   const jump = sp.kind === 'jumpsuit', dress = sp.kind === 'dress', joined = dress || jump, hasTop = sp.kind !== 'bottom', hasBot = sp.kind !== 'top', skirtOn = dress || !jump && hasBot && sp.bottom === 'skirt', trOn = hasBot && !skirtOn; let target = null;
   if (hasTop) {
     T = bodice(m, t, joined); T.pieces.forEach(p => pieces.push(Object.assign(p, { part: 'top' }))); const st = t.fit === 'skin' ? -5 : 0;
@@ -469,8 +488,10 @@ function build(meas, sp0) {
     ck('Side seams, front to back', S2(FR, 'side'), S2(BK, 'side'), 0, .15, 'should be equal');
     if (T.info.panel) ck('Front panel seams', T.info.panel[1], T.info.panel[0], 0, .8, 'side panel is eased over the bust');
     if (['shoulders', 'one'].includes(t.support)) ck('Shoulder, back to front', S2(BK, 'shoulder'), S2(FR, 'shoulder'), .5, .15, 'back is eased in by 0.5 cm');
+    if (m.tummy && !joined && T.info.yE > T.info.yW + m.waistHip * .5) { const q = T.info.yW + m.waistHip * .45, ps = T.pieces.filter(p => [...FR, ...BK].includes(p.id)); if (ps.length === 2 && ps.every(p => !p.inner.length)) room('Tummy', 2 * ps.reduce((a, p) => a + widthAt(p, q), 0), m.tummy, t.fit === 'skin' ? -7 : 1); }
+    if (m.frontLen && T.info.front) ck('Front length, over the bust', T.info.front, m.frontLen, .3, .6, 'as long as you measured');
     if (T.info.collar) ck('Collar to neckline', T.info.collarLen, T.info.collar, 0, .2, 'half of each');
-    const sl = find('sleeve'); if (sl && !T.info.flutter) { ck('Sleeve cap to armhole', T.info.cap, T.info.aF + T.info.aB, FITS[t.fit].cap, .3, T.info.puff ? 'before the puff is added' : 'cap ease'); girth('Upper arm', T.info.bicep, m.topArm, st ? -1 : 2.5); ck('Sleeve underarm seams', ...T.info.sleeveSeam, 0, .15, 'should be equal'); if (T.info.capH < (m.who === 'k' ? 4.5 : 8.5) && !['oversized', 'relaxed'].includes(t.fit)) warn.push('The sleeve cap is shallow for these measurements. Check the armhole depth and upper arm.'); }
+    const sl = find('sleeve'); if (sl && !T.info.flutter) { ck('Sleeve cap to armhole', T.info.cap, T.info.aF + T.info.aB, FITS[t.fit].cap, .3, T.info.puff ? 'before the puff is added' : 'cap ease'); girth('Upper arm', T.info.bicep, m.topArm, st ? -1 : 2.5); room('Elbow', T.info.elbow, m.elbow, st ? -2 : 1); ck('Sleeve underarm seams', ...T.info.sleeveSeam, 0, .15, 'should be equal'); if (T.info.capH < (m.who === 'k' ? 4.5 : 8.5) && !['oversized', 'relaxed'].includes(t.fit)) warn.push('The sleeve cap is shallow for these measurements. Check the armhole depth and upper arm.'); }
     const nk = 2 * (T.info.neckF + T.info.neckB), head = m.who === 'k' ? 54 : 60; if (t.close === 'none' && t.fit !== 'skin' && t.front !== 'wrap' && !sp.stretchy) { if (t.support !== 'shoulders' || nk < head) warn.push('This top has no opening and ' + (t.support !== 'shoulders' ? 'may not pull on' : 'the neckline is only ' + Math.round(nk) + ' cm round, so it won\u2019t go over a head') + '. Add a zip or buttons, or make the neckline bigger.'); else if (t.shape === 'fitted' && m.who === 'w' || joined) warn.push('A fitted woven ' + (joined ? 'outfit' : 'top') + ' without a zip or buttons is hard to pull on. Consider a back zip.'); }
     if (t.support === 'strapless') warn.push('Strapless tops need boning or a firm elastic at the top edge to stay up. Make a test version first.');
     if (joined) target = [S2(FR, 'waist') * half - T.info.over + (find('band') ? 1.5 : 0), S2(BK, 'waist') * half];
@@ -484,15 +505,18 @@ function build(meas, sp0) {
     if (dress) { if (S.info.gathered) checks.push({ label: 'Waist gathers', a: 2 * (sumE(f, 'waist') + sumE(b, 'waist')), b: 2 * (target[0] + target[1]), diff: 2 * (sumE(f, 'waist') + sumE(b, 'waist') - target[0] - target[1]), ok: true, why: 'gathered in' }); else joinCk(['sfront', 'sback'], 'Skirt'); }
     else if (!S.info.gathered && ss.waist !== 'elastic') girth(ss.drop > 1 ? 'Top edge (below the waist)' : 'Waist', S.info.top, m.waist, 0);
     if (S.info.hip0) girth('Hip', 2 * (S.info.hip0 + S.info.hip1), m.hip, ss.fit === 'skin' ? -5 : 2);
+    if (S.info.hip0 && m.tummy && ss.waist !== 'elastic') room('Tummy', 2 * (widthAt(f, m.waistHip * .45) + widthAt(b, m.waistHip * .45)), m.tummy, ss.fit === 'skin' ? -7 : .5);
     if (ss.type === 'pencil' && ss.slit === 'none' && !ss.wrap && ss.length > m.knee - 4 && ss.fit !== 'skin') warn.push('A pencil skirt this long needs a slit so you can walk. Add a back or side slit.');
     if (ss.type === 'circle' && S.info.radius + ss.length > 72) warn.push('This circle skirt is wider than half of 150 cm fabric. Cut each quarter separately with seams, or shorten it.');
   }
   if (trOn) {
-    P = trousers(m, sp.trousers, target); P.pieces.forEach(p => pieces.push(Object.assign(p, { part: 'bottom' }))); const f = find('tfront'), b = find('tback'), st = sp.trousers.fit === 'skin';
+    P = trousers(m, { ...sp.trousers, stretchy: sp.stretchy }, target); P.pieces.forEach(p => pieces.push(Object.assign(p, { part: 'bottom' }))); const f = find('tfront'), b = find('tback'), st = sp.trousers.fit === 'skin';
     ck('Inside leg, back to front', sumE(b, 'inseam'), sumE(f, 'inseam'), -.3, .25, 'back is stretched slightly'); const yk = find('yoke'); if (yk) ck('Back yoke seam', sumE(yk, 'yoke'), sumE(b, 'yoke'), -.15, .15, 'should be equal'); ck('Outside leg, front to back', sumE(f, 'side'), sumE(b, 'side') + (yk ? sumE(yk, 'side') : 0), 0, .35, 'should be equal');
     if (jump) { joinCk(['tfront', 'tback'], 'Trouser'); warn.push('A jumpsuit must be long enough to sit in. Measure from the back neck bone, through the legs, to the front neck, and test it in cheap fabric first.'); }
     else if (!['elastic', 'paperbag'].includes(sp.trousers.waist)) girth(sp.trousers.drop > 1 ? 'Top edge (below the waist)' : 'Waist', P.info.top, m.waist, 0); girth('Hip', P.info.hipG, m.hip, st ? -6 : 1.5);
-    checks.push({ label: 'Crotch seam, front plus back', a: sumE(f, 'crotch') + sumE(b, 'crotch') + (yk ? sumE(yk, 'cb') : 0), info: true, why: 'compare with trousers that fit you' }, { label: 'Thigh', a: P.info.thigh, info: true, why: 'finished, just below the crotch' });
+    checks.push({ label: 'Crotch seam, front plus back', a: sumE(f, 'crotch') + sumE(b, 'crotch') + (yk ? sumE(yk, 'cb') : 0), info: true, why: 'compare with trousers that fit you' }); if (m.crotch && !jump) { const w = m.crotch + { skin: -3, close: 0, regular: 1, relaxed: 2.5, oversized: 2.5 }[sp.trousers.fit] + 1.8 * (sp.trousers.crotchDrop || 0) * m.height / 166; ck('Crotch length', P.info.crotch, w, 0, 1.5, 'your measurement plus room to sit'); if (!checks[checks.length - 1].ok) warn.push('The crotch seam is ' + Math.round(Math.abs(P.info.crotch - w)) + ' cm ' + (P.info.crotch > w ? 'longer' : 'shorter') + ' than you measured. Measure your crotch length and body rise once more.'); }
+    if (m.thigh) room('Thigh', P.info.thigh, m.thigh, st ? -8 : 1); else checks.push({ label: 'Thigh', a: P.info.thigh, info: true, why: 'finished, just below the crotch' });
+    const sn = st || sp.stretchy; if (!P.info.short) { room('Knee', P.info.knee, m.kneeR, sn ? -4 : 1); if (P.info.calfOn) room('Calf', P.info.calf, m.calf, sn ? -4 : 1); }
     if (sp.trousers.crotchDrop > 3) warn.push('The crotch is lowered on purpose for this style, so there is less room to take a long stride.'); if (st) warn.push('Skin-tight trousers only work in fabric with good stretch.');
   }
   finishing(m, sp, pieces, warn, { T, S, P, joined, hasTop, skirtOn, trOn, dress }); return { m, pieces, checks, warn, spec: sp, info: { top: T && T.info, skirt: S && S.info, trousers: P && P.info } };
@@ -552,5 +576,5 @@ const TROUSERS = {
 };
 /* the lines a dart or a pleat prints */
 const dartLines = d => d.pleat ? [[d.a, V(d.a[0], d.a[1] + d.pleat)], [d.b, V(d.b[0], d.b[1] + d.pleat)], [V(d.a[0], d.a[1] + 1.2), V(d.b[0], d.b[1] + 2.8)], [V(d.a[0], d.a[1] + 3), V(d.b[0], d.b[1] + 4.6)]] : [[d.a, d.tip, d.b]];
-root.Engine = { dartLines, TROUSERS, T0, X_NAMES, opensBack, SIZES, MEN, KIDS, TABLE, CUPS, FITS, LEGS, HEMS, estimate, measures, build, finish, len, sumE, dist, add, sub, mul, unit, lerp };
+root.Engine = { EXTRA, usual, widthAt, dartLines, TROUSERS, T0, X_NAMES, opensBack, SIZES, MEN, KIDS, TABLE, CUPS, FITS, LEGS, HEMS, estimate, measures, build, finish, len, sumE, dist, add, sub, mul, unit, lerp };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -24,11 +24,14 @@ function skin(P, pt) { const D = Body.D, m = mesh || fine(), V = Float32Array.fr
   const T = m.n + m.mids.length, pos = new Float32Array(T * 3), a = new Float32Array(T), b = new Float32Array(T); for (let i = 0; i < m.n; i++) { const v = D.rv[i]; for (let c = 0; c < 3; c++) pos[i * 3 + c] = V[v * 3 + c]; a[i] = pt.u[v]; b[i] = pt.s[v]; }
   m.mids.forEach(([p, q, r], i) => { const o = m.n + i, x = D.rv[p] * 3, y = D.rv[q] * 3, dx = V[y] - V[x], dy = V[y + 1] - V[x + 1], dz = V[y + 2] - V[x + 2], e = (N[x] * dx + N[x + 1] * dy + N[x + 2] * dz) * r / 8, f = (N[y] * dx + N[y + 1] * dy + N[y + 2] * dz) * r / 8; for (let c = 0; c < 3; c++) pos[o * 3 + c] = (V[x + c] + V[y + c]) / 2 - e * N[x + c] + f * N[y + c]; a[o] = (a[p] + a[q]) / 2; b[o] = (b[p] + b[q]) / 2; });
   return { pos, under: a, scalp: b }; }
+let lastP = null;
 const API = {
+  /* where a tape goes for one measurement */
+  async tape({ k, m }) { await ready; if (lastP) send('tape', { k, line: Body.trace(lastP, k, m) }); },
   /* one shaped body. The face has no effect on the tape measurements, so face changes reuse the last fit and are quick */
   async shape({ o, want, hair, brows, deg, id }) { await ready; const { f: face, ...rest } = o.look || {}, k = JSON.stringify([{ ...o, look: rest }, want]); let p;
-    if (k !== fitKey) { const f = Body.fit(o, want); fitKey = k; fitX = f.x; fitX.got = f.got; p = f.p; } else { const x = { ...fitX }; p = Body.shape(o, x); x.k *= want.height / Body.READ.k(p); p = Body.shape(o, x); }
-    const P = Body.pose(p, deg, fitX.cup), pt = paint(P, o), px = {}, D = Body.D; const own = !!hair && !!Hair.STYLES[hair]; let grow = null; if (own) { grow = hairFor(hair, P, fitKey); topo.hair = ''; } else grown = null; for (const q of ['eyes', 'lashes', 'brows' + (brows || 0), hair && !own && 'hair_' + hair].filter(Boolean)) { const n = q.replace(/^brows\d/, 'brows').replace(/^hair_.*/, 'hair'), same = topo[n] === q; topo[n] = q; px[n] = { p: Body.proxy(P, q), ...(same ? {} : { uv: D.prox[q].uv.slice(), i: D.prox[q].t.slice() }) }; } if (!px.hair) topo.hair = '';
+    if (k !== fitKey) { const f = Body.fit(o, want); fitKey = k; fitX = f.x; fitX.got = f.got; p = f.p; } else p = Body.make(o, fitX, want.height);
+    const P = Body.pose(p, deg, fitX.cup), pt = paint(lastP = P, o), px = {}, D = Body.D; const own = !!hair && !!Hair.STYLES[hair]; let grow = null; if (own) { grow = hairFor(hair, P, fitKey); topo.hair = ''; } else grown = null; for (const q of ['eyes', 'lashes', 'brows' + (brows || 0), hair && !own && 'hair_' + hair].filter(Boolean)) { const n = q.replace(/^brows\d/, 'brows').replace(/^hair_.*/, 'hair'), same = topo[n] === q; topo[n] = q; px[n] = { p: Body.proxy(P, q), ...(same ? {} : { uv: D.prox[q].uv.slice(), i: D.prox[q].t.slice() }) }; } if (!px.hair) topo.hair = '';
     const sk = skin(P, pt), first = !topo.skin; topo.skin = 1;
     send('shape', { id, got: fitX.got, P, H: Body.READ.k(P), ...sk, px, grow, ...(first ? { uv: mesh.uv.slice(), idx: mesh.idx.slice(), map: mesh.map.slice() } : {}) }); },
   async body({ P, key }) { await ready; run++; sim = null; body = Cloth.prepare(P, Body); send('ready', { key }); },
