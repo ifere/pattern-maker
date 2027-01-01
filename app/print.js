@@ -36,7 +36,7 @@ function sheetOps(lay, meta) {
   const T = (t, x, y, s, b) => `BT /${b ? 'B' : 'R'} ${f(s)} Tf ${f(x)} ${f(y)} Td (${esc(t)}) Tj ET\n`;
   lay.items.forEach(({ p, x: X, y: Y }) => { const x = X - p.box[0], y = Y - p.box[1];
     o += '0 G 0.5 w [] 0 d\n' + P(p.outer, x, y, true); if (meta.sa) o += '0.3 w [3 2] 0 d\n' + P(p.line, x, y, true);
-    o += '0.3 w [] 0 d\n'; p.darts.forEach(d => { o += P([d.a, d.tip, d.b], x, y); if (d.legs) o += ''; }); o += '[2 1.5] 0 d\n'; p.inner.forEach(d => o += P(d, x, y, d.length > 2)); o += '[] 0 d\n';
+    o += '0.3 w [] 0 d\n'; p.darts.forEach(d => root.Engine.dartLines(d).forEach(l => o += P(l, x, y))); o += '[2 1.5] 0 d\n'; p.inner.forEach(d => o += P(d, x, y, d.length > 2)); o += '[] 0 d\n';
     p.notches.forEach(n => { const N = notchLines(p, n, meta.sa); o += '0.6 w\n'; N.forEach(l => o += P(l, x, y)); if (n.tag) o += T(n.tag === 'zip' ? 'Zip ends here' : 'Slit opens here', (n.p[0] + x) * 10 - 32, -(n.p[1] + y) * 10 + 1, 3.2); });
     if (p.grain) { const [a, b] = p.grain, u = En.unit(En.sub(b, a)), n = [-u[1], u[0]]; o += '0.35 w\n' + P([a, b], x, y); [[a, 1], [b, -1]].forEach(([q, s]) => { o += P([En.add(q, En.add(En.mul(u, s), En.mul(n, .4))), q, En.add(q, En.add(En.mul(u, s), En.mul(n, -.4)))], x, y); }); }
     const sm = p.small, s = sm ? 3.2 : 5, lx = (p.label[0] + x) * 10 - (sm ? 6 : 14), ly = -(p.label[1] + y) * 10, L = [[p.name, 1], [cutText(p), 0], ...(p.trim ? [['SECOND FABRIC', 1]] : []), ...(p.interface ? [['+ interfacing', 0]] : []), ...(sm && p.h < 6 ? [] : [[meta.size, 0], [meta.saText, 0]])];
